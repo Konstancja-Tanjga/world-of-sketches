@@ -7,6 +7,38 @@ Strona to kilka bloków: nagłówek, główny szkic, detal, notatki i mapka. Ka�
 <schemat data-id="uklad-strony">
 </schemat>
 
+## Gotowe układy
+
+<schemat data-id="uklady-strony">
+</schemat>
+
+Siatka jest zawsze ta sama, zmienia się tylko to, co do niej wkładasz. Wybierz układ, zanim zaczniesz rysować.
+
+## Kolejność czytania
+
+<schemat data-id="hierarchia-strony">
+</schemat>
+
+Najważniejsze jest największe i stoi pierwsze. Detal i kolory są mniejsze, notatki na końcu.
+
+## Puste miejsce
+
+<schemat data-id="puste-miejsce">
+</schemat>
+
+<margines>
+
+> **Zasada:** margines co najmniej 1 cm, a między blokami jeden i ten sam odstęp, np. 5 mm.
+
+</margines>
+
+Wolne miejsce wokół okazu to nie strata papieru. Dzięki niemu widać rysunek.
+
+## Typowe błędy
+
+<schemat data-id="bledy-strony">
+</schemat>
+
 ## Ułóż stronę
 
 <schemat data-id="strona-szkicownika">
@@ -29,7 +61,7 @@ Nie zdążysz z farbami? Zapisz kolory słowami. Przy taro z Tahiti Martens zano
 
 <zadanie data-czas="45 min">
 
-Zrób jedną stronę z jednego spaceru: nagłówek z datą, miejscem i pogodą, główny szkic, detal w kółku i trzy linijki notatek. Narysuj siatkę ołówkiem, zanim zaczniesz.
+Zrób jedną stronę z jednego spaceru. Wybierz jeden z czterech gotowych układów i narysuj jego siatkę ołówkiem: margines, odstępy, ramki bloków. Potem nagłówek z datą, miejscem i pogodą, główny szkic, detal w kółku i trzy linijki notatek.
 
 </zadanie>
 
@@ -38,7 +70,9 @@ Zrób jedną stronę z jednego spaceru: nagłówek z datą, miejscem i pogodą, 
 - Strona ma nagłówek z datą, miejscem i pogodą.
 - Główny szkic jest największy.
 - Detal jest w powiększeniu i stoi przy szkicu.
-- Notatki są obok tego, czego dotyczą.
+- Notatki są na dole strony, przez całą szerokość.
+- Strona ma margines, a odstępy między blokami są równe.
+- Nic nie jest ucięte brzegiem kartki.
 
 ## Quiz (próg zaliczenia: 75%)
 
@@ -50,3 +84,7 @@ Zrób jedną stronę z jednego spaceru: nagłówek z datą, miejscem i pogodą, 
    a) Notatki b) **Główny szkic** c) Nagłówek
 4. Gdzie stawiasz detal?
    a) **Przy szkicu, którego dotyczy** b) Na następnej stronie c) W rogu okładki
+5. Co daje stronie oddech?
+   a) Większy szkic b) **Margines i ten sam odstęp między blokami** c) Gruba ramka
+6. Detal wyszedł większy niż okaz. Co robisz?
+   a) Nic, tak jest ciekawiej b) **Zmniejszam detal i stawiam go w kolumnie obok szkicu** c) Usuwam szkic

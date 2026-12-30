@@ -1,7 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { GRZYBY } from '@/lib/grzyby';
 import { GATUNKI, uklad } from '@/lib/ptaki';
-import { etapySzkicu, liniatura, podzialka, rozlozStrone, type Blok, type Tempo } from '@/lib/szkicownik';
+import { etapySzkicu, liniatura, podzialka, rozlozStrone, type Blok, type Miejsce, type Tempo } from '@/lib/szkicownik';
 import { archetyp, okazy } from '@/lib/gatunek';
 import { Jaszczurka } from './SchematyGady';
 import { Naparstnica } from './SchematyGatunek';
@@ -92,6 +92,7 @@ export const TEMATY = {
   pustulka: {
     bbox: [-90, -77, 190, 199],
     fokus: [26, -52, 52],
+    fokus2: [-30, 70, 40],
     rysuj: () => <SzkicNaCzas x={0} y={0} L={100} tempo={600} />,
     naglowek: ['27 XII, Puszcza Kampinoska', '−2°C, mgła, bezwietrznie, 9:30–11:00'],
     notatki: ['♂, poluje z drutu, zawisa', 'ogon szary z czarnym pasem'],
@@ -100,6 +101,7 @@ export const TEMATY = {
   muchomor: {
     bbox: [-56, -96, 112, 100],
     fokus: [0, -70, 44],
+    fokus2: [0, -14, 26],
     rysuj: () => (
       <g>
         <path d="M-56,1 Q0,-4 56,1" fill="none" stroke="#7f9f5c" strokeWidth={1.4} strokeLinecap="round" />
@@ -113,6 +115,7 @@ export const TEMATY = {
   jaszczurka: {
     bbox: [-12, -125, 193, 144],
     fokus: [20, -13, 34],
+    fokus2: [100, -62, 36],
     rysuj: () => (
       <g transform="rotate(-32)">
         <Jaszczurka x={0} y={0} L={200} fala={0.035} faza={0.9} />
@@ -125,7 +128,9 @@ export const TEMATY = {
 } as const;
 export type Temat = keyof typeof TEMATY;
 
-const nazwa = (m: { id: string; rola: string }) => (m.id === 'szkic' && m.rola === 'boczny' ? 'szkic' : BLOKI[m.id].nazwa);
+/** A block's kind: 'detal2' is a second detail. */
+const rodzaj = (id: string) => id.replace(/\d+$/, '');
+const nazwa = (m: { id: string; rola: string }) => (rodzaj(m.id) === 'szkic' && m.rola === 'boczny' ? 'szkic' : BLOKI[rodzaj(m.id)].nazwa);
 
 /** The subject fitted into a frame, centred, with a little air around it. */
 function Wpasuj({ r, temat, zapas = 0.9 }: { r: Ramka; temat: Temat; zapas?: number }) {
@@ -138,9 +143,9 @@ function Wpasuj({ r, temat, zapas = 0.9 }: { r: Ramka; temat: Temat; zapas?: num
 }
 
 /** The detail: the part named in the subject's focus, enlarged inside a circle. */
-function Powiekszenie({ r, temat, id }: { r: Ramka; temat: Temat; id: string }) {
+function Powiekszenie({ r, temat, id, drugi = false }: { r: Ramka; temat: Temat; id: string; drugi?: boolean }) {
   const t = TEMATY[temat];
-  const [fx, fy, fr] = t.fokus;
+  const [fx, fy, fr] = drugi ? t.fokus2 : t.fokus;
   const R = z(Math.min(r.w, r.h) / 2 - 3);
   const cx = z(r.x + r.w / 2);
   const cy = z(r.y + r.h / 2);
@@ -164,16 +169,45 @@ function Powiekszenie({ r, temat, id }: { r: Ramka; temat: Temat; id: string }) 
  * on top, the main sketch on the left, details and colours in the column on
  * the right, notes along the bottom.
  */
-export function Strona({ x, y, szer, wys, bloki, temat = 'pustulka', etykiety = true }: { x: number; y: number; szer: number; wys: number; bloki: string[]; temat?: Temat; etykiety?: boolean }) {
+export function Strona({
+  x,
+  y,
+  szer,
+  wys,
+  bloki = [],
+  temat = 'pustulka',
+  etykiety = true,
+  margines = 14,
+  odstep = 10,
+  miejsca: wlasne,
+  ramka = '#9c978c',
+}: {
+  x: number;
+  y: number;
+  szer: number;
+  wys: number;
+  bloki?: string[];
+  temat?: Temat;
+  etykiety?: boolean;
+  margines?: number;
+  odstep?: number;
+  /** blocks placed by hand instead of on the grid, to show a page done wrong */
+  miejsca?: Miejsce[];
+  ramka?: string;
+}) {
   const t = TEMATY[temat];
-  const miejsca = rozlozStrone(bloki.map((b) => BLOKI[b]), szer, wys);
+  const miejsca = wlasne ?? rozlozStrone(bloki.map((b) => ({ ...BLOKI[rodzaj(b)], id: b })), szer, wys, margines, odstep);
   const id = `pow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect width={szer} height={wys} fill={PAPIER} stroke="#9c978c" />
+      <clipPath id={`${id}-k`}>
+        <rect width={szer} height={wys} />
+      </clipPath>
+      <rect width={szer} height={wys} fill={PAPIER} />
+      <g clipPath={`url(#${id}-k)`}>
       {miejsca.map((m, i) => (
-        <g key={m.id}>
-          {m.id === 'naglowek' && (
+        <g key={`${m.id}-${i}`}>
+          {rodzaj(m.id) === 'naglowek' && (
             <g>
               <text x={m.x} y={m.y + 16} className="sch__tekst sch__tekst--duzy" style={{ fontSize: 15 }}>
                 {t.naglowek[0]}
@@ -184,9 +218,9 @@ export function Strona({ x, y, szer, wys, bloki, temat = 'pustulka', etykiety = 
               <path d={`M${m.x},${m.y + m.h + 4} L${m.x + m.w},${m.y + m.h + 4}`} stroke="#d8cfb8" />
             </g>
           )}
-          {m.id === 'szkic' && <Wpasuj r={m} temat={temat} />}
-          {m.id === 'detal' && <Powiekszenie r={m} temat={temat} id={`${id}-${i}`} />}
-          {m.id === 'notatki' && (
+          {rodzaj(m.id) === 'szkic' && <Wpasuj r={m} temat={temat} />}
+          {rodzaj(m.id) === 'detal' && <Powiekszenie r={m} temat={temat} id={`${id}-${i}`} drugi={m.id === 'detal2'} />}
+          {rodzaj(m.id) === 'notatki' && (
             <g>
               {[0, 1, 2, 3].map((k) => (
                 <path key={k} d={`M${m.x},${z(m.y + 15 + k * 15)} L${z(m.x + m.w)},${z(m.y + 15 + k * 15)}`} stroke="#e4dcc8" />
@@ -198,8 +232,8 @@ export function Strona({ x, y, szer, wys, bloki, temat = 'pustulka', etykiety = 
               ))}
             </g>
           )}
-          {m.id === 'mapka' && <Mapka x={m.x} y={m.y} szer={m.w} wys={m.h} maly={m.w < 200} />}
-          {m.id === 'pasek' && (
+          {rodzaj(m.id) === 'mapka' && <Mapka x={m.x} y={m.y} szer={m.w} wys={m.h} maly={m.w < 200} />}
+          {rodzaj(m.id) === 'pasek' && (
             <g>
               {t.kolory.map((k, j) => {
                 const w = (m.w - 4 * 4) / 5;
@@ -217,7 +251,7 @@ export function Strona({ x, y, szer, wys, bloki, temat = 'pustulka', etykiety = 
             </g>
           )}
           {etykiety && <rect x={m.x - 3} y={m.y - 3} width={m.w + 6} height={m.h + 6} fill="none" className="sch__pomoc" />}
-          {etykiety && m.id !== 'naglowek' && (
+          {etykiety && rodzaj(m.id) !== 'naglowek' && (
             <g>
               <rect x={z(m.x + m.w + 3 - nazwa(m).length * 5.4 - 10)} y={m.y - 3} width={z(nazwa(m).length * 5.4 + 10)} height={13} fill="#b8962e" />
               <text x={m.x + m.w - 2} y={m.y + 7} textAnchor="end" className="sch__tekst" style={{ fontSize: 9, fill: '#ffffff' }}>
@@ -227,6 +261,8 @@ export function Strona({ x, y, szer, wys, bloki, temat = 'pustulka', etykiety = 
           )}
         </g>
       ))}
+      </g>
+      <rect width={szer} height={wys} fill="none" stroke={ramka} strokeWidth={ramka === '#9c978c' ? 1 : 2.5} />
     </g>
   );
 }
@@ -239,6 +275,192 @@ function UkladStrony() {
       </title>
       <Strona x={20} y={14} szer={296} wys={352} bloki={['naglowek', 'szkic', 'detal', 'pasek', 'notatki']} />
       <Strona x={324} y={14} szer={296} wys={352} bloki={['naglowek', 'mapka', 'szkic', 'notatki']} temat="muchomor" />
+    </svg>
+  );
+}
+
+const ZLE = '#b0412e';
+const DOBRZE = '#55703c';
+
+/** Four ready layouts on the one grid, each for a different kind of day. */
+function UkladyStrony() {
+  const wzory: [Temat, string[], string, string][] = [
+    ['pustulka', ['naglowek', 'szkic', 'notatki'], 'jeden okaz', 'mało czasu'],
+    ['muchomor', ['naglowek', 'szkic', 'detal', 'detal2', 'notatki'], 'okaz i detale', 'ciekawa budowa'],
+    ['pustulka', ['naglowek', 'mapka', 'szkic', 'notatki'], 'spacer z mapką', 'trasa i siedlisko'],
+    ['jaszczurka', ['naglowek', 'szkic', 'detal', 'pasek', 'notatki'], 'studium koloru', 'kolor ważny jak kształt'],
+  ];
+  return (
+    <svg viewBox="0 0 640 236" role="img" aria-labelledby="sch-uklady-strony-t" className="sch--papier">
+      <title id="sch-uklady-strony-t">
+        Cztery gotowe układy strony na tej samej siatce: jeden okaz z notatkami, gdy jest mało czasu; okaz z dwoma detalami, gdy budowa jest ciekawa; mapka trasy ze szkicem na spacer; szkic z detalem i paskiem kolorów, gdy kolor jest tak samo ważny jak kształt.
+      </title>
+      {wzory.map(([t, b, n, kiedy], i) => (
+        <g key={n}>
+          <g transform={`translate(${20 + i * 152} 10) scale(0.47)`}>
+            <Strona x={0} y={0} szer={296} wys={340} bloki={b} temat={t} etykiety={false} />
+          </g>
+          <Tekst x={z(20 + i * 152 + 69.6)} y={196} klasa="sch__tekst--duzy">
+            {n}
+          </Tekst>
+          <Tekst x={z(20 + i * 152 + 69.6)} y={218}>
+            {kiedy}
+          </Tekst>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** The order the eye reads a page in: header, main sketch, the side column, notes. */
+function HierarchiaStrony() {
+  const S = { x: 40, y: 14, szer: 296, wys: 352 };
+  const bloki = ['naglowek', 'szkic', 'detal', 'pasek', 'notatki'];
+  const m = rozlozStrone(bloki.map((b) => BLOKI[b]), S.szer, S.wys);
+  // each block's frame; its number sits on the top-right corner, where the page is empty
+  const rog = (id: string) => {
+    const b = m.find((k) => k.id === id)!;
+    return { x: S.x + b.x, y: S.y + b.y, w: b.w, h: b.h, nx: S.x + b.x + b.w, ny: S.y + b.y };
+  };
+  const kolejnosc: [string, string, string][] = [
+    ['naglowek', 'nagłówek', 'gdzie i kiedy'],
+    ['szkic', 'główny szkic', 'co widzisz, największe'],
+    ['detal', 'detal', 'z bliska, przy szkicu'],
+    ['pasek', 'kolory', 'próbki farb'],
+    ['notatki', 'notatki', 'co jeszcze, na końcu'],
+  ];
+  const p = kolejnosc.map(([id]) => rog(id));
+  return (
+    <svg viewBox="0 0 640 380" role="img" aria-labelledby="sch-hierarchia-strony-t" className="sch--papier">
+      <title id="sch-hierarchia-strony-t">
+        Kolejność czytania strony: oko idzie od nagłówka do dużego szkicu, potem do detalu i kolorów w prawej kolumnie, a na końcu do notatek na dole. Przerywana linia z numerami 1 do 5 pokazuje tę drogę.
+      </title>
+      <Strona x={S.x} y={S.y} szer={S.szer} wys={S.wys} bloki={bloki} etykiety={false} />
+      {p.map((q, i) => (
+        <rect key={i} x={q.x - 3} y={q.y - 3} width={q.w + 6} height={q.h + 6} fill="#b8962e" fillOpacity={0.08} stroke="#b8962e" strokeWidth={1.2} />
+      ))}
+      <path d={`M${p.map((q) => `${q.nx},${q.ny}`).join(' L')}`} fill="none" stroke="#b8962e" strokeWidth={1.6} strokeDasharray="5 4" opacity={0.8} />
+      {p.map((q, i) => (
+        <g key={i}>
+          <circle cx={q.nx} cy={q.ny} r={11} fill="#b8962e" stroke="#ffffff" strokeWidth={2} />
+          <text x={q.nx} y={q.ny + 4} textAnchor="middle" style={{ fontSize: 12, fill: '#ffffff', fontFamily: 'var(--in-font-ui)' }}>
+            {String(i + 1)}
+          </text>
+        </g>
+      ))}
+      {kolejnosc.map(([id, n, o], i) => (
+        <g key={id}>
+          <circle cx={384} cy={80 + i * 56} r={11} fill="#b8962e" />
+          <text x={384} y={84 + i * 56} textAnchor="middle" style={{ fontSize: 12, fill: '#ffffff', fontFamily: 'var(--in-font-ui)' }}>
+            {String(i + 1)}
+          </text>
+          <Tekst x={404} y={78 + i * 56} kotwica="start" klasa="sch__tekst--akcent">
+            {n}
+          </Tekst>
+          <Tekst x={404} y={95 + i * 56} kotwica="start">
+            {o}
+          </Tekst>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A dimension between two points, in the construction colour. */
+function Wymiar({ x1, y1, x2, y2, tekst, strona = 'gora' }: { x1: number; y1: number; x2: number; y2: number; tekst: string; strona?: 'gora' | 'prawo' }) {
+  return (
+    <g stroke="#b8962e" strokeWidth={1.2}>
+      <path d={`M${x1},${y1} L${x2},${y2}`} />
+      <path d={x1 === x2 ? `M${x1 - 4},${y1} l8,0 M${x2 - 4},${y2} l8,0` : `M${x1},${y1 - 4} l0,8 M${x2},${y2 - 4} l0,8`} />
+      <text x={strona === 'prawo' ? x1 + 7 : z((x1 + x2) / 2)} y={strona === 'prawo' ? z((y1 + y2) / 2 + 4) : y1 - 7} textAnchor={strona === 'prawo' ? 'start' : 'middle'} stroke="none" style={{ fontSize: 10, fill: '#8a6d1e', fontFamily: 'var(--in-font-ui)' }}>
+        {tekst}
+      </text>
+    </g>
+  );
+}
+
+/** The same page squeezed to the edges and with room to breathe. */
+function PusteMiejsce() {
+  const bloki = ['naglowek', 'szkic', 'detal', 'pasek', 'notatki'];
+  const ciasno = rozlozStrone(bloki.map((b) => BLOKI[b]), 270, 320, 3, 2);
+  const luzno = rozlozStrone(bloki.map((b) => BLOKI[b]), 270, 320, 22, 14);
+  const sz = luzno.find((b) => b.id === 'szkic')!;
+  const de = luzno.find((b) => b.id === 'detal')!;
+  return (
+    <svg viewBox="0 0 640 380" role="img" aria-labelledby="sch-puste-miejsce-t" className="sch--papier">
+      <title id="sch-puste-miejsce-t">
+        Ta sama strona dwa razy. Po lewej bloki dotykają brzegów i siebie nawzajem, więc strona wygląda na zatłoczoną. Po prawej jest margines 22 i odstęp 14 między blokami, a szkic ma wokół siebie wolne miejsce.
+      </title>
+      <Strona x={30} y={14} szer={270} wys={320} miejsca={ciasno} etykiety={false} ramka={ZLE} />
+      <Strona x={340} y={14} szer={270} wys={320} miejsca={luzno} etykiety={false} ramka={DOBRZE} />
+      <Wymiar x1={340} y1={30} x2={362} y2={30} tekst="margines" />
+      <Wymiar x1={z(340 + sz.x + sz.w)} y1={z(14 + sz.y + 40)} x2={z(340 + de.x)} y2={z(14 + sz.y + 40)} tekst="odstęp" />
+      <Tekst x={165} y={356} klasa="sch__tekst--duzy">
+        za ciasno
+      </Tekst>
+      <Tekst x={475} y={356} klasa="sch__tekst--duzy">
+        z oddechem
+      </Tekst>
+      <Tekst x={165} y={374}>
+        bloki dotykają brzegów i siebie
+      </Tekst>
+      <Tekst x={475} y={374}>
+        margines i ten sam odstęp wszędzie
+      </Tekst>
+    </svg>
+  );
+}
+
+/** Four common mistakes next to the page done right. */
+function BledyStrony() {
+  const W = 296;
+  const H = 340;
+  const B = (id: string, rola: Miejsce['rola']) => ({ ...BLOKI[rodzaj(id)], id, rola });
+  const strony: [Miejsce[], string, boolean][] = [
+    [
+      [
+        { id: 'naglowek', rola: 'naglowek', x: 14, y: 14, w: 268, h: 36 },
+        { id: 'szkic', rola: 'glowny', x: 120, y: 70, w: 230, h: 220 },
+        { id: 'notatki', rola: 'stopka', x: 14, y: 262, w: 100, h: 64 },
+      ],
+      'okaz ucięty brzegiem',
+      false,
+    ],
+    [rozlozStrone([B('naglowek', 'naglowek'), B('detal', 'glowny'), B('szkic', 'boczny'), B('notatki', 'stopka')], W, H), 'detal większy niż okaz', false],
+    [rozlozStrone([B('szkic', 'glowny'), B('detal', 'boczny'), B('notatki', 'stopka')], W, H), 'bez daty i miejsca', false],
+    [
+      [
+        { id: 'naglowek', rola: 'naglowek', x: 30, y: 20, w: 200, h: 36 },
+        { id: 'detal', rola: 'boczny', x: 200, y: 64, w: 80, h: 80 },
+        { id: 'szkic', rola: 'glowny', x: 8, y: 92, w: 150, h: 150 },
+        { id: 'pasek', rola: 'boczny', x: 170, y: 190, w: 110, h: 50 },
+        { id: 'notatki', rola: 'stopka', x: 60, y: 262, w: 140, h: 64 },
+      ],
+      'bloki rozrzucone',
+      false,
+    ],
+    [rozlozStrone(['naglowek', 'szkic', 'detal', 'pasek', 'notatki'].map((b) => BLOKI[b]), W, H), 'tak jest dobrze', true],
+  ];
+  return (
+    <svg viewBox="0 0 640 230" role="img" aria-labelledby="sch-bledy-strony-t" className="sch--papier">
+      <title id="sch-bledy-strony-t">
+        Cztery typowe błędy na stronie szkicownika i poprawna strona obok: okaz ucięty brzegiem kartki, detal większy niż sam okaz, strona bez daty i miejsca, bloki rozrzucone bez siatki. Piąta strona ma nagłówek, duży szkic, detal i kolory w kolumnie oraz notatki na dole.
+      </title>
+      {strony.map(([m, n, ok], i) => {
+        const x = 12 + i * 125;
+        return (
+          <g key={n}>
+            <g transform={`translate(${x} 12) scale(0.39)`}>
+              <Strona x={0} y={0} szer={W} wys={H} miejsca={m} etykiety={false} ramka={ok ? DOBRZE : ZLE} temat="pustulka" />
+            </g>
+            <circle cx={x + 108} cy={20} r={10} fill={ok ? DOBRZE : ZLE} />
+            <path d={ok ? `M${x + 103},20 l4,4 l7,-8` : `M${x + 104},16 l8,8 M${x + 112},16 l-8,8`} stroke="#ffffff" strokeWidth={2} fill="none" strokeLinecap="round" />
+            <Tekst x={z(x + 57.7)} y={162} klasa={ok ? 'sch__tekst--akcent' : undefined}>
+              {n}
+            </Tekst>
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -516,6 +738,10 @@ function PracaSzkicownik() {
 export const schematySzkicownik: Record<string, { rysunek: () => ReactNode; podpis: string }> = {
   'trzy-tempa': { rysunek: TrzyTempa, podpis: 'Ten sam ptak w 30 sekund, 2 i 10 minut. Zawsze zaczynasz od gestu.' },
   'uklad-strony': { rysunek: UkladStrony, podpis: 'Strona szkicownika to bloki: nagłówek, szkic, detal, notatki, mapka.' },
+  'uklady-strony': { rysunek: UkladyStrony, podpis: 'Cztery gotowe układy na tej samej siatce. Wybierz ten, który pasuje do dnia.' },
+  'hierarchia-strony': { rysunek: HierarchiaStrony, podpis: 'Oko czyta stronę jak tekst: nagłówek, szkic, detale, notatki.' },
+  'puste-miejsce': { rysunek: PusteMiejsce, podpis: 'Margines i jeden odstęp między blokami dają stronie oddech.' },
+  'bledy-strony': { rysunek: BledyStrony, podpis: 'Cztery typowe błędy i strona zrobiona dobrze.' },
   'mapka-trasy': { rysunek: MapkaTrasy, podpis: 'Mapka: trasa, punkty obserwacji, północ i podziałka.' },
   'rodzaje-liternictwa': { rysunek: RodzajeLiternictwa, podpis: 'Pięć rodzajów pisma, każdy ma swoje miejsce na planszy.' },
   liternictwo: { rysunek: Liternictwo, podpis: 'Litery między liniami pomocniczymi: prosto, kursywą, wersalikami.' },
